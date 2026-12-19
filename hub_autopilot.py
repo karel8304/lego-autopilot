@@ -72,7 +72,7 @@ def handle(line):
 
 hub.light.on(Color.MAGENTA)
 print("ready")
-buf = bytearray()
+buf = ""
 while True:
     try:
         while keyboard.poll(0):
@@ -80,15 +80,15 @@ while True:
             if not c:
                 break
             if c == b"\n":
-                handle(bytes(buf).decode().strip())
-                buf = bytearray()
+                handle(buf.strip())
+                buf = ""
                 clock.reset()
             elif c != b"\r":
-                buf.extend(c)
+                buf += chr(c[0])   # Pybricks bytes nemá .decode()
         if WATCHDOG_MS and clock.time() > WATCHDOG_MS:
             stop()
             clock.reset()
     except Exception as e:
         print("CHYBA:", e)
-        buf = bytearray()
+        buf = ""
     wait(10)
