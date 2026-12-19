@@ -60,21 +60,27 @@ def handle(line):
         stop(); hub.light.on(Color.MAGENTA)
     elif cmd == "ping":
         return
-    stdout.write("ok " + cmd + "\n")
+    print("ok", cmd)
 
 hub.light.on(Color.MAGENTA)
 print("ready")
-buf = ""
+buf = bytearray()
 while True:
-    while keyboard.poll(0):
-        c = stdin.read(1)
-        if c == "\n":
-            handle(buf.strip())
-            buf = ""
+    try:
+        while keyboard.poll(0):
+            c = stdin.buffer.read(1)
+            if not c:
+                break
+            if c == b"\n":
+                handle(bytes(buf).decode().strip())
+                buf = bytearray()
+                clock.reset()
+            elif c != b"\r":
+                buf.extend(c)
+        if WATCHDOG_MS and clock.time() > WATCHDOG_MS:
+            stop()
             clock.reset()
-        else:
-            buf += c
-    if WATCHDOG_MS and clock.time() > WATCHDOG_MS:
-        stop()
-        clock.reset()
+    except Exception as e:
+        print("CHYBA:", e)
+        buf = bytearray()
     wait(10)
