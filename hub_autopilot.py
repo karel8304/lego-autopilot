@@ -19,6 +19,7 @@ LEFT_PORT = Port.A      # levý pojezdový motor
 RIGHT_PORT = Port.B     # pravý pojezdový motor
 LEFT_DIR = Direction.COUNTERCLOCKWISE   # levý motor je zrcadlově otočený
 RIGHT_DIR = Direction.CLOCKWISE
+MAX_DEG_S = 1000       # °/s při 100 % (motor sám omezí na své maximum)
 TURN_FACTOR = 0.6       # jak ostře zatáčí (0–1) při otáčení na místě
 WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta spojení)
 # ---------------------------------------------------------------------------
@@ -40,8 +41,9 @@ keyboard.register(stdin)
 clock = StopWatch()
 
 def drive(l, r):
-    left.dc(max(-100, min(100, l)))
-    right.dc(max(-100, min(100, r)))
+    # rychlost v % -> °/s; run() drží otáčky i pod zátěží (dc při 35 % auto neutáhne)
+    left.run(MAX_DEG_S * max(-100, min(100, l)) // 100)
+    right.run(MAX_DEG_S * max(-100, min(100, r)) // 100)
 
 def stop():
     left.stop()
