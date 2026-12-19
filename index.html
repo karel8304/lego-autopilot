@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>LEGO Autopilot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b22;color:#eef3ed;font-family:Arial,sans-serif}
+header{padding:16px;background:#172832;text-align:center;border-bottom:1px solid #40515a}
+header h2{margin:0;color:#e5c879}
+header small{color:#9eafb5}
+nav{display:flex;gap:4px;padding:7px;background:#172832;position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:11px 2px;border:0;border-radius:8px;background:#30434d;color:white;font-weight:bold;font-size:11px}
+nav button.active{background:#d4ad50;color:#17212a}
+main{padding:10px;height:calc(100dvh - 125px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{display:none}.page.active{display:block}
+.panel{background:#1b2b34;border:1px solid #354952;border-radius:13px;padding:12px;margin-bottom:11px}
+h3{margin:2px 0 12px;color:#e5c879}
+button{border:0;border-radius:9px;padding:11px;background:#354b55;color:white;font-weight:bold}
+button:active{opacity:.7}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tools button{font-size:12px;min-height:43px}
+.tools button.selected{background:#d4ad50;color:#17212a;outline:2px solid #f4df9c}
+.danger{background:#a33d3d!important;color:white!important}
+.green{background:#347a5c}
+.row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:9px 0}
+canvas{display:block;width:100%;height:auto;background:#e9e3d2;border-radius:7px;touch-action:pan-y}
+.mapwrap{overflow:hidden;border:2px solid #8a806b;border-radius:9px}
+input[type=range]{width:100%;accent-color:#e4bd5c}
+input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid #62747a;background:#263a43;color:white}
+.stat{font-size:13px;color:#bdc9c8}
+.big{font-size:25px;font-weight:bold;color:#e5c879}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:auto}
+.controls button{height:60px;font-size:19px}
+.controls .empty{visibility:hidden}
+.status{padding:10px;background:#263b43;border-radius:8px;color:#b9d8c5;font-size:13px}
+.furnitureMenu{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.furnitureMenu button{background:#344a54;padding:10px 3px;font-size:12px}
+.furnitureMenu button.selected{background:#d4ad50;color:#17212a}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🚗 LEGO AUTOPILOT 6.0</h2>
+<small>MAP EDITOR • GARAGE • DRIVE CONTROL • BLUETOOTH</small>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('garage',this)">🚗 Garáž</button>
+<button onclick="showPage('drive',this)">🎮 Jízda</button>
+<button onclick="showPage('map',this)">🗺 Mapa</button>
+<button onclick="showPage('missions',this)">🏁 Mise</button>
+<button onclick="showPage('settings',this)">⚙ Nastavení</button>
+</nav>
+
+<main>
+
+<section id="garage" class="page active">
+<div class="panel">
+<h3>Moje LEGO vozidlo</h3>
+<div class="big">LEGO EXPLORER</div>
+<p class="stat">Stav vozidla: připraveno k ovládání</p>
+<div class="row">
+<span>Orientace vozidla</span>
+<strong id="garageAngle">0°</strong>
+</div>
+<button onclick="rotate(-15)">↶ Otočit doleva</button>
+<button onclick="rotate(15)">↷ Otočit doprava</button>
+</div>
+<div class="panel">
+<h3>Ovládání</h3>
+<p class="stat">Nejprve si vytvoř mapu a nastav polohu vozidla.</p>
+<button class="green" onclick="showPage('map',document.querySelectorAll('nav button')[2])">Otevřít editor mapy</button>
+</div>
+</section>
+
+<section id="drive" class="page">
+<div class="panel">
+<h3>Jízda a ovládání</h3>
+<div class="row">
+<span>Směr vozidla</span>
+<strong id="driveAngle">0°</strong>
+</div>
+<div class="controls">
+<div class="empty"></div>
+<button onclick="command('forward')">▲</button>
+<div class="empty"></div>
+<button onclick="command('left')">◀</button>
+<button class="danger" onclick="command('stop')">STOP</button>
+<button onclick="command('right')">▶</button>
+<div class="empty"></div>
+<button onclick="command('backward')">▼</button>
+<div class="empty"></div>
+</div>
+<p class="stat">Rychlost</p>
+<input type="range" min="1" max="100" value="35" id="speed">
+<div class="row"><span id="speedText">35 %</span><span id="connectionText">Nepřipojeno</span></div>
+<button class="green" style="width:100%" onclick="connectHub()">🔵 Připojit hub</button>
+</div>
+<div class="panel">
+<h3>Mapa během jízdy</h3>
+<div class="mapwrap"><canvas id="driveMap" width="960" height="720"></canvas></div>
+</div>
+</section>
+
+<section id="map" class="page">
+<div class="panel">
+<h3>🗺 Plán bytu</h3>
+<p class="stat">Vyber nástroj a potom klepni na políčko mapy.</p>
+
+<div class="panel">
+<h3>🚗 NATOČENÍ VOZIDLA</h3>
+<div class="row">
+<button onclick="rotate(-15)">↶ 15°</button>
+<strong id="angleDisplay" class="big">0°</strong>
+<button onclick="rotate(15)">↷ 15°</button>
+</div>
+<input id="angleSlider" type="range" min="0" max="359" value="0">
+</div>
+
+<div class="tools">
+<button class="selected" onclick="setTool('floor',this)">▫ Podlaha</button>
+<button onclick="setTool('wall',this)">⬛ Zeď</button>
+<button onclick="setTool('door',this)">🚪 Dveře</button>
+<button onclick="setTool('window',this)">🪟 Okno</button>
+<button onclick="setTool('furniture',this)">🛋 Nábytek</button>
+<button onclick="setTool('obstacle',this)">🚧 Překážka</button>
+<button onclick="setTool('erase',this)">🗑 Smazat prvek</button>
+<button onclick="setTool('vehicle',this)">🚗 Vozidlo</button>
+<button onclick="setTool('goal',this)">⭐ Cíl</button>
+<button onclick="setTool('label',this)">🔤 Název místnosti</button>
+</div>
+
+<div id="furniturePanel" class="panel" style="display:none;margin-top:12px">
+<h3>🛋 Vyber nábytek</h3>
+<p class="stat">Nejdřív vyber nábytek a potom klepni na mapu.</p>
+<div class="furnitureMenu" id="furnitureMenu"></div>
+<div class="status" id="furnitureStatus">Vyber druh nábytku.</div>
+</div>
+
+<div class="row">
+<button class="danger" style="width:100%" onclick="clearMap()">🧹 SMAZAT CELOU MAPU</button>
+</div>
+
+<p class="stat">Aktivní nástroj: <strong id="toolName">Podlaha</strong></p>
+<div class="mapwrap">
+<canvas id="editor" width="960" height="720"></canvas>
+</div>
+<div class="row">
+<button class="green" onclick="saveMap()">💾 Uložit mapu</button>
+<button onclick="loadMap()">📂 Načíst mapu</button>
+</div>
+<div class="status" id="mapStatus">Mapa připravena.</div>
+</div>
+</section>
+
+<section id="missions" class="page">
+<div class="panel">
+<h3>🏁 Mise</h3>
+<p>1. Vytvoř půdorys bytu.</p>
+<p>2. Umísti vozidlo na mapu.</p>
+<p>3. Umísti cílový bod.</p>
+<p>4. Připrav trasu mezi vozidlem a cílem.</p>
+<div class="status">Automatická jízda zatím vyžaduje další navigační systém a senzory.</div>
+</div>
+</section>
+
+<section id="settings" class="page">
+<div class="panel">
+<h3>⚙ Připojení k LEGO Hubu</h3>
+<p class="stat">Hub musí mít firmware Pybricks. Zapni hub a klepni na Připojit. Program pro auto se do hubu nahraje sám.</p>
+<div class="row">
+<button class="green" onclick="connectHub()">🔵 Připojit hub</button>
+<button class="danger" onclick="disconnectHub()">Odpojit</button>
+</div>
+<div class="status" id="serverStatus">Hub zatím není připojen.</div>
+<p class="stat" id="hubOut"></p>
+<p class="stat">Stránku otevři v prohlížeči Bluefy (Safari Bluetooth neumí).</p>
+</div>
+</section>
+
+</main>
+
+<script>
+const W=16,H=12;
+let cells=Array.from({length:H},()=>Array(W).fill(0));
+let labels=[];
+let furniture=[];
+let player={x:2,y:2};
+let goal={x:12,y:8};
+let angle=0;
+let tool='floor';
+let selectedFurniture='Pohovka';
+let connected=false;
+let painting=false;
+
+const furnitureTypes=[
+ {name:'Pohovka',emoji:'🛋',color:'#b47b55'},
+ {name:'Gauč',emoji:'🛋',color:'#b47b55'},
+ {name:'Postel',emoji:'🛏',color:'#7897b5'},
+ {name:'Stůl',emoji:'🪑',color:'#9b795e'},
+ {name:'Židle',emoji:'🪑',color:'#a77b54'},
+ {name:'Skříň',emoji:'🚪',color:'#987451'},
+ {name:'Televize',emoji:'📺',color:'#555d68'},
+ {name:'Lednice',emoji:'🧊',color:'#8eabb6'},
+ {name:'Křeslo',emoji:'🪑',color:'#a77b54'},
+ {name:'Knihovna',emoji:'📚',color:'#a17b55'},
+ {name:'Květina',emoji:'🪴',color:'#77966c'},
+ {name:'Komoda',emoji:'🗄',color:'#a17b55'},
+ {name:'Vana',emoji:'🛁',color:'#86b8c5'}
+];
+
+const editor=document.getElementById('editor');
+const driveMap=document.getElementById('driveMap');
+
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ drawAll();
+}
+
+function buildFurnitureMenu(){
+ const menu=document.getElementById('furnitureMenu');
+ menu.innerHTML='';
+ furnitureTypes.forEach(item=>{
+  const b=document.createElement('button');
+  b.innerHTML='<span>'+item.emoji+'</span>'+item.name;
+  if(item.name===selectedFurniture)b.classList.add('selected');
+  b.onclick=()=>{
+   selectedFurniture=item.name;
+   buildFurnitureMenu();
+   document.getElementById('furnitureStatus').textContent='Vybráno: '+item.name+'. Teď klepni na mapu.';
+  };
+  menu.appendChild(b);
+ });
+}
+
+function setTool(t,b){
+ tool=t;
+ document.querySelectorAll('.tools button').forEach(x=>x.classList.remove('selected'));
+ b.classList.add('selected');
+ const names={
+ floor:'Podlaha',wall:'Zeď',door:'Dveře',window:'Okno',
+ furniture:'Nábytek: '+selectedFurniture,obstacle:'Překážka',
+ erase:'Smazat prvek',vehicle:'Vozidlo',goal:'Cíl',label:'Název místnosti'
+ };
+ document.getElementById('toolName').textContent=names[t];
+ const panel=document.getElementById('furniturePanel');
+ panel.style.display=t==='furniture'?'block':'none';
+ if(t==='furniture'){
+  buildFurnitureMenu();
+  document.getElementById('furnitureStatus').textContent='Vybráno: '+selectedFurniture+'. Teď klepni na mapu.';
+ }
+}
+
+function setAngle(v){
+ angle=((Number(v)%360)+360)%360;
+ document.getElementById('angleDisplay').textContent=angle+'°';
+ document.getElementById('garageAngle').textContent=angle+'°';
+ document.getElementById('driveAngle').textContent=angle+'°';
+ document.getElementById('angleSlider').value=angle;
+ drawAll();
+ saveMap();
+}
+function rotate(n){setAngle(angle+n)}
+document.getElementById('angleSlider').addEventListener('input',e=>setAngle(e.target.value));
+
+function getCell(e){
+ const r=editor.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)/r.width*W);
+ const y=Math.floor((e.clientY-r.top)/r.height*H);
+ if(x<0||x>=W||y<0||y>=H)return null;
+ return {x,y};
+}
+
+function putFurniture(p){
+ cells[p.y][p.x]=4;
+ furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+ furniture.push({x:p.x,y:p.y,name:selectedFurniture});
+ document.getElementById('furnitureStatus').textContent='Položeno: '+selectedFurniture+'. Můžeš vybrat další políčko.';
+}
+
+function paint(p){
+ if(!p)return;
+ if(tool==='floor'){
+  cells[p.y][p.x]=0;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+  labels=labels.filter(l=>l.x!==p.x||l.y!==p.y);
+ }else if(tool==='wall'){
+  cells[p.y][p.x]=1;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+ }else if(tool==='door'){
+  cells[p.y][p.x]=2;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+ }else if(tool==='window'){
+  cells[p.y][p.x]=3;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+ }else if(tool==='furniture'){
+  putFurniture(p);
+ }else if(tool==='obstacle'){
+  cells[p.y][p.x]=5;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+ }else if(tool==='erase'){
+  cells[p.y][p.x]=0;
+  furniture=furniture.filter(f=>f.x!==p.x||f.y!==p.y);
+  labels=labels.filter(l=>l.x!==p.x||l.y!==p.y);
+ }else if(tool==='vehicle'){
+  player={x:p.x,y:p.y};
+ }else if(tool==='goal'){
+  goal={x:p.x,y:p.y};
+ }else if(tool==='label'){
+  const name=prompt('Název místnosti:');
+  if(name&&name.trim()){
+   labels=labels.filter(l=>l.x!==p.x||l.y!==p.y);
+   labels.push({x:p.x,y:p.y,name:name.trim()});
+  }
+ }
+ drawAll();
+ saveMap();
+}
+
+editor.addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ const p=getCell(e);
+ if(!p)return;
+ painting=true;
+ paint(p);
+});
+editor.addEventListener('pointermove',e=>{
+ if(!painting)return;
+ if(tool==='vehicle'||tool==='goal'||tool==='label'||tool==='furniture')return;
+ paint(getCell(e));
+});
+editor.addEventListener('pointerup',()=>painting=false);
+editor.addEventListener('pointercancel',()=>painting=false);
+window.addEventListener('pointerup',()=>painting=false);
+
+function getFurniture(name){
+ return furnitureTypes.find(f=>f.name===name)||{name,emoji:'📦',color:'#9b795e'};
+}
+
+function drawMap(canvas){
+ const c=canvas.getContext('2d');
+ const cw=canvas.width/W,ch=canvas.height/H;
+ c.clearRect(0,0,canvas.width,canvas.height);
+ c.fillStyle='#e9e3d2';
+ c.fillRect(0,0,canvas.width,canvas.height);
+
+ c.strokeStyle='rgba(113,128,105,.12)';
+ c.lineWidth=2;
+ for(let i=0;i<8;i++){
+  c.beginPath();
+  c.ellipse(120+i*105,130+i*48,100+i*55,55+i*30,0,0,Math.PI*2);
+  c.stroke();
+ }
+
+ for(let y=0;y<H;y++){
+  for(let x=0;x<W;x++){
+   const px=x*cw,py=y*ch;
+   const v=cells[y][x];
+   if(v===1){
+    c.fillStyle='#30383b';c.fillRect(px,py,cw,ch);
+    c.strokeStyle='#151b1e';c.lineWidth=5;c.strokeRect(px,py,cw,ch);
+   }else if(v===2){
+    c.fillStyle='#e9e3d2';c.fillRect(px,py,cw,ch);
+    c.strokeStyle='#9a7436';c.lineWidth=7;
+    c.beginPath();c.moveTo(px+cw*.12,py+ch*.9);c.lineTo(px+cw*.12,py+ch*.1);c.stroke();
+    c.beginPath();c.arc(px+cw*.12,py+ch*.9,cw*.75,-Math.PI/2,0);c.stroke();
+   }else if(v===3){
+    c.fillStyle='#b9dce2';c.fillRect(px,py,cw,ch);
+    c.strokeStyle='#397f9a';c.lineWidth=5;
+    c.beginPath();c.moveTo(px+cw*.2,py+ch*.5);c.lineTo(px+cw*.8,py+ch*.5);c.stroke();
+    c.beginPath();c.moveTo(px+cw*.2,py+ch*.35);c.lineTo(px+cw*.8,py+ch*.35);c.stroke();
+   }else if(v===4){
+    const item=furniture.find(f=>f.x===x&&f.y===y);
+    const style=getFurniture(item?item.name:'Nábytek');
+    c.fillStyle=style.color;c.fillRect(px+cw*.06,py+ch*.06,cw*.88,ch*.88);
+    c.strokeStyle='#5e493a';c.lineWidth=3;c.strokeRect(px+cw*.06,py+ch*.06,cw*.88,ch*.88);
+    c.font=Math.floor(ch*.48)+'px Arial';c.textAlign='center';c.textBaseline='middle';
+    c.fillText(style.emoji,px+cw*.5,py+ch*.43);
+    c.fillStyle='#172522';c.font='bold '+Math.floor(ch*.17)+'px Arial';
+    let label=item?item.name:'Nábytek';
+    if(label.length>13)label=label.slice(0,12)+'…';
+    c.fillText(label,px+cw*.5,py+ch*.82);
+   }else if(v===5){
+    c.fillStyle='#d58c36';c.fillRect(px+cw*.12,py+ch*.12,cw*.76,ch*.76);
+    c.strokeStyle='#5b4025';c.lineWidth=3;c.strokeRect(px+cw*.12,py+ch*.12,cw*.76,ch*.76);
+    c.strokeStyle='#fff0c8';c.lineWidth=4;
+    c.beginPath();c.moveTo(px+cw*.25,py+ch*.75);c.lineTo(px+cw*.75,py+ch*.25);c.stroke();
+   }
+  }
+ }
+
+ c.strokeStyle='rgba(62,71,68,.3)';c.lineWidth=2;
+ for(let x=0;x<=W;x++){c.beginPath();c.moveTo(x*cw,0);c.lineTo(x*cw,canvas.height);c.stroke();}
+ for(let y=0;y<=H;y++){c.beginPath();c.moveTo(0,y*ch);c.lineTo(canvas.width,y*ch);c.stroke();}
+
+ labels.forEach(l=>{
+  c.fillStyle='#34423c';c.font='bold 22px Arial';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(l.name,(l.x+.5)*cw,(l.y+.5)*ch);
+ });
+
+ c.fillStyle='#e5b52e';c.beginPath();
+ c.arc((goal.x+.5)*cw,(goal.y+.5)*ch,Math.min(cw,ch)*.29,0,Math.PI*2);c.fill();
+ c.fillStyle='#fff6c8';c.font='bold 30px Arial';c.textAlign='center';
+ c.fillText('★',(goal.x+.5)*cw,(goal.y+.5)*ch+10);
+
+ const vx=(player.x+.5)*cw,vy=(player.y+.5)*ch;
+ c.save();c.translate(vx,vy);c.rotate(angle*Math.PI/180);
+ c.fillStyle='#2275bd';c.strokeStyle='#123e69';c.lineWidth=5;
+ c.beginPath();c.moveTo(0,-ch*.38);c.lineTo(cw*.28,ch*.28);c.lineTo(0,ch*.15);c.lineTo(-cw*.28,ch*.28);c.closePath();
+ c.fill();c.stroke();c.restore();
+
+ c.fillStyle='#273b3d';c.font='bold 25px Arial';c.textAlign='left';c.fillText('N ↑',15,30);
+}
+
+function drawAll(){drawMap(editor);drawMap(driveMap);}
+
+function saveMap(){
+ try{
+  localStorage.setItem('lego_plan_v58',JSON.stringify({cells,labels,furniture,player,goal,angle}));
+  const s=document.getElementById('mapStatus');
+  if(s)s.textContent='✓ Mapa uložena.';
+ }catch(e){}
+}
+
+function loadMap(){
+ try{
+  const raw=localStorage.getItem('lego_plan_v58')||localStorage.getItem('lego_plan_v57');
+  const data=JSON.parse(raw||'null');
+  if(!data){
+   document.getElementById('mapStatus').textContent='Žádná uložená mapa.';
+   return;
+  }
+  cells=data.cells||cells;
+  labels=data.labels||[];
+  furniture=data.furniture||[];
+  player=data.player||player;
+  goal=data.goal||goal;
+  angle=Number(data.angle)||0;
+  document.getElementById('angleSlider').value=angle;
+  document.getElementById('angleDisplay').textContent=angle+'°';
+  document.getElementById('garageAngle').textContent=angle+'°';
+  document.getElementById('driveAngle').textContent=angle+'°';
+  drawAll();
+  document.getElementById('mapStatus').textContent='✓ Mapa načtena.';
+ }catch(e){
+  document.getElementById('mapStatus').textContent='Mapu se nepodařilo načíst.';
+ }
+}
+
+function clearMap(){
+ cells=Array.from({length:H},()=>Array(W).fill(0));
+ labels=[];furniture=[];
+ player={x:2,y:2};goal={x:12,y:8};angle=0;
+ document.getElementById('angleSlider').value=0;
+ document.getElementById('angleDisplay').textContent='0°';
+ document.getElementById('garageAngle').textContent='0°';
+ document.getElementById('driveAngle').textContent='0°';
+ drawAll();saveMap();
+ document.getElementById('mapStatus').textContent='✓ Celá mapa byla vymazána.';
+}
+
+document.getElementById('speed').addEventListener('input',e=>{
+ document.getElementById('speedText').textContent=e.target.value+' %';
+});
+
+// ---- Bluetooth: Pybricks protokol ----
+const PB_SERVICE='c5f50001-8280-46da-89f4-6d8051e4aeef';
+const PB_CMD='c5f50002-8280-46da-89f4-6d8051e4aeef';
+const PB_CAPS='c5f50003-8280-46da-89f4-6d8051e4aeef';
+const HUB_PROGRAM_B64='hQQAAF9fbWFpbl9fAE0GAB9BASBodWJfYXV0b3BpbG90LnB5AA8QUHJpbWVIdWIAGnB5YnJpY2tzLmh1YnMACk1vdG9yACZweWJyaWNrcy5wdXBkZXZpY2VzAAhQb3J0ABJEaXJlY3Rpb24ACkNvbG9yACZweWJyaWNrcy5wYXJhbWV0ZXJzAAh3YWl0ABJTdG9wV2F0Y2gAHHB5YnJpY2tzLnRvb2xzAApzdGRpbgAMc3Rkb3V0AAh1c3lzAAhwb2xsAA51c2VsZWN0AAJBAAJCACBDT1VOVEVSQ0xPQ0tXSVNFABJDTE9DS1dJU0UAEHJlZ2lzdGVyAApsaWdodAAEb24ACEJMVUUAA4F7B4IxCnJlc2V0AAh0aW1lAApkcml2ZQAEZGMAgi0MaGFuZGxlAIIjDmZvcndhcmQACkdSRUVOABBiYWNrd2FyZAAMT1JBTkdFAAhsZWZ0AAhDWUFOAApyaWdodAAIcGluZwCCSQZvayAAEkxFRlRfUE9SVAAUUklHSFRfUE9SVAAQTEVGVF9ESVIAElJJR0hUX0RJUgAWVFVSTl9GQUNUT1IAFldBVENIRE9HX01TAAZodWIAEGtleWJvYXJkAApjbG9jawAGYnVmAAJjAAJsAAJyAAZtYXgABm1pbgAIbGluZQCBV4E9CAMwLjaVNBhOAWAsLDgyMmwmJiYmJGUmKkomKUZkIGQghBUtJCAiKScrJEkwLyUngBACKgEbAxwCFgJZgBAEKgEbBRwEFgRZgBAGEAcQCCoDGwkcBhYGHAcWBxwIFghZgBAKEAsqAhsMHAoWChwLFgtZgBANEA4qAhsPHA0WDRwOFg5ZgBAQKgEbERwQFhBZEQYTEhYvEQYTExYwEQcTFBYxEQcTFRYyIwAWMyKLXBY0EQI0ABY1EQQRLxExNAIWKREEETARMjQCFisREDQAFjYRNhQWEQ02AVkRCzQAFjcyABYgMgEWIjICFiMRNRMXFBgRCBMZNgFZEBoWOEJvEQ0UG4E2ARY5ETkQHNlEWBEjETgUHTYANAFZEBoWOBE3FB42AFlCRxE4ETnlFjgRNhQQgDYBQwgRNERXETcUHzYAETTYREwRIjQAWRE3FB42AFkRCoo0AVlCon9RYwODMEIMIDo7gBw2EikUIRI8Iv8cEj0igGSwNAI0AjYBWRIrFCESPCL/HBI9IoBksTQCNAI2AVlRY4EwCAgigCAnEikUIjYAWRIrFCI2AFlRY45oQSwjPoAkJiMiJDQpJjcmOSY4JjcmNCYisBQkNgDBsUNCUWOxgFXCEj+xNAGB2ERJEkCxgVU0AUJBo8MSQLMSM/Q0AcSyECXZRFcSILOzNAJZEjUTFxQYEggTJjYBWUL8gLIQJ9lEWRIgs9Gz0TQCWRI1ExcUGBIIEyg2AVlC3YCyECnZRFgSILTRtDQCWRI1ExcUGBIIEyo2AVlCv4CyECvZRFcSILS00TQCWRI1ExcUGBIIEyo2AVlCYrIQItlEVBIiNABZEjUTFxQYEggTGTYBWUJIshAs2URCUWMSDhQtEC6y8hAc8jYBWVFj';
+let device=null, cmdChar=null, maxWrite=20, numSlots=0, heartbeat=null, queue=Promise.resolve(), outLine='';
+
+function setStatus(t){document.getElementById('serverStatus').textContent=t;document.getElementById('connectionText').textContent=t;}
+function gatt(bytes){const p=queue.then(()=>(cmdChar.writeValueWithResponse||cmdChar.writeValue).call(cmdChar,bytes));queue=p.catch(()=>{});return p;}
+function u32(n){return [n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];}
+
+async function connectHub(){
+ if(!navigator.bluetooth){setStatus('Tento prohlížeč neumí Bluetooth – otevři stránku v Bluefy.');return;}
+ try{
+  setStatus('Hledám hub…');
+  device=await navigator.bluetooth.requestDevice({filters:[{services:[PB_SERVICE]}]});
+  device.addEventListener('gattserverdisconnected',onDisconnected);
+  const server=await device.gatt.connect();
+  const svc=await server.getPrimaryService(PB_SERVICE);
+  cmdChar=await svc.getCharacteristic(PB_CMD);
+  const caps=new DataView((await (await svc.getCharacteristic(PB_CAPS)).readValue()).buffer);
+  maxWrite=caps.getUint16(0,true);
+  if(caps.byteLength>=11)numSlots=caps.getUint8(10);
+  await cmdChar.startNotifications();
+  cmdChar.addEventListener('characteristicvaluechanged',onEvent);
+  setStatus('Nahrávám program do hubu…');
+  const prog=Uint8Array.from(atob(HUB_PROGRAM_B64),c=>c.charCodeAt(0));
+  try{await gatt(new Uint8Array([0]));}catch(e){}  // zastav běžící program
+  await gatt(new Uint8Array([3,...u32(0)]));       // smaž metadata
+  const size=maxWrite-5;
+  for(let o=0;o<prog.length;o+=size){
+   const c=prog.slice(o,o+size);
+   await gatt(new Uint8Array([4,...u32(o),...c]));
+  }
+  await gatt(new Uint8Array([3,...u32(prog.length)]));
+  await gatt(numSlots?new Uint8Array([1,0]):new Uint8Array([1]));
+  connected=true;
+  heartbeat=setInterval(()=>sendLine('ping').catch(()=>{}),500);
+  setStatus('✓ Připojeno: '+(device.name||'hub'));
+ }catch(e){
+  connected=false;
+  setStatus('Nepodařilo se připojit: '+e.message);
+ }
+}
+
+function onEvent(ev){
+ const d=new Uint8Array(ev.target.value.buffer);
+ if(d[0]===1){
+  outLine+=new TextDecoder().decode(d.slice(1));
+  const lines=outLine.split('\n');outLine=lines.pop();
+  lines.forEach(l=>{if(!l.startsWith('ok '))document.getElementById('hubOut').textContent='Hub: '+l;});
+ }
+}
+
+function onDisconnected(){
+ connected=false;clearInterval(heartbeat);
+ setStatus('Hub odpojen.');
+}
+
+function sendLine(t){
+ if(!connected||!cmdChar)return Promise.resolve();
+ const b=new TextEncoder().encode(t+'\n');
+ return gatt(new Uint8Array([6,...b]));
+}
+
+// Zatáčí-li auto obráceně, nastav SWAP_LR=true.
+const SWAP_LR=false;
+async function command(action){
+ if(!connected){document.getElementById('connectionText').textContent='Nejdřív připoj hub';return;}
+ let a=action;
+ if(SWAP_LR){if(action==='left')a='right'; else if(action==='right')a='left';}
+ const speed=Number(document.getElementById('speed').value);
+ await sendLine(a+' '+speed);
+ document.getElementById('connectionText').textContent='Povel: '+action+' '+speed+' %';
+}
+
+async function disconnectHub(){
+ if(connected){try{await sendLine('stop 0');await gatt(new Uint8Array([0]));}catch(e){}}
+ clearInterval(heartbeat);connected=false;
+ if(device&&device.gatt.connected)device.gatt.disconnect();
+ setStatus('Odpojeno.');
+}
+
+buildFurnitureMenu();
+loadMap();
+drawAll();
+</script>
+</body>
+</html>

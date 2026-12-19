@@ -1,0 +1,71 @@
+# LEGO AUTOPILOT – program pro SPIKE Prime Hub s firmwarem Pybricks.
+# Most na Macu ho nahraje a spustí sám. Povely chodí po Bluetooth jako řádky:
+#   "forward 35", "backward 35", "left 35", "right 35", "stop 0"
+from pybricks.hubs import PrimeHub
+from pybricks.pupdevices import Motor
+from pybricks.parameters import Port, Direction, Color
+from pybricks.tools import wait, StopWatch
+from usys import stdin, stdout
+from uselect import poll
+
+# ---- NASTAVENÍ AUTA -------------------------------------------------------
+LEFT_PORT = Port.A      # levý pojezdový motor
+RIGHT_PORT = Port.B     # pravý pojezdový motor
+LEFT_DIR = Direction.COUNTERCLOCKWISE   # levý motor je zrcadlově otočený
+RIGHT_DIR = Direction.CLOCKWISE
+TURN_FACTOR = 0.6       # jak ostře zatáčí (0–1) při otáčení na místě
+WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta spojení)
+# ---------------------------------------------------------------------------
+
+hub = PrimeHub()
+left = Motor(LEFT_PORT, LEFT_DIR)
+right = Motor(RIGHT_PORT, RIGHT_DIR)
+
+keyboard = poll()
+keyboard.register(stdin)
+clock = StopWatch()
+
+def drive(l, r):
+    left.dc(max(-100, min(100, l)))
+    right.dc(max(-100, min(100, r)))
+
+def stop():
+    left.stop()
+    right.stop()
+
+def handle(line):
+    parts = line.split()
+    if not parts:
+        return
+    cmd = parts[0]
+    speed = int(parts[1]) if len(parts) > 1 else 35
+    t = int(speed * TURN_FACTOR)
+    if cmd == "forward":
+        drive(speed, speed); hub.light.on(Color.GREEN)
+    elif cmd == "backward":
+        drive(-speed, -speed); hub.light.on(Color.ORANGE)
+    elif cmd == "left":
+        drive(-t, t); hub.light.on(Color.CYAN)
+    elif cmd == "right":
+        drive(t, -t); hub.light.on(Color.CYAN)
+    elif cmd == "stop":
+        stop(); hub.light.on(Color.BLUE)
+    elif cmd == "ping":
+        return
+    stdout.write("ok " + cmd + "\n")
+
+hub.light.on(Color.BLUE)
+buf = ""
+while True:
+    while keyboard.poll(0):
+        c = stdin.read(1)
+        if c == "\n":
+            handle(buf.strip())
+            buf = ""
+            clock.reset()
+        else:
+            buf += c
+    if WATCHDOG_MS and clock.time() > WATCHDOG_MS:
+        stop()
+        clock.reset()
+    wait(10)
