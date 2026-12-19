@@ -17,8 +17,8 @@ from uselect import poll
 # ---- NASTAVENÍ AUTA -------------------------------------------------------
 LEFT_PORT = Port.A      # levý pojezdový motor
 RIGHT_PORT = Port.B     # pravý pojezdový motor
-LEFT_DIR = Direction.COUNTERCLOCKWISE   # levý motor je zrcadlově otočený
-RIGHT_DIR = Direction.CLOCKWISE
+LEFT_DIR = Direction.CLOCKWISE        # (prohozeno 19. 12. – jezdilo obráceně)
+RIGHT_DIR = Direction.COUNTERCLOCKWISE
 MAX_DEG_S = 1000       # °/s při 100 % (motor sám omezí na své maximum)
 TURN_FACTOR = 0.6       # jak ostře zatáčí (0–1) při otáčení na místě
 WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta spojení)
