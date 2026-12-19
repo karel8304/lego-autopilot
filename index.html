@@ -98,6 +98,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid #627
 <input type="range" min="1" max="100" value="35" id="speed">
 <div class="row"><span id="speedText">35 %</span><span id="connectionText">Nepřipojeno</span></div>
 <button class="green" style="width:100%" onclick="connectHub()">🔵 Připojit hub</button>
+<p class="stat" id="driveHubOut" style="color:#f0a0a0"></p>
 </div>
 <div class="panel">
 <h3>Mapa během jízdy</h3>
@@ -473,8 +474,11 @@ document.getElementById('speed').addEventListener('input',e=>{
 const PB_SERVICE='c5f50001-8280-46da-89f4-6d8051e4aeef';
 const PB_CMD='c5f50002-8280-46da-89f4-6d8051e4aeef';
 const PB_CAPS='c5f50003-8280-46da-89f4-6d8051e4aeef';
-const HUB_PROGRAM_B64='hQQAAF9fbWFpbl9fAE0GAB9BASBodWJfYXV0b3BpbG90LnB5AA8QUHJpbWVIdWIAGnB5YnJpY2tzLmh1YnMACk1vdG9yACZweWJyaWNrcy5wdXBkZXZpY2VzAAhQb3J0ABJEaXJlY3Rpb24ACkNvbG9yACZweWJyaWNrcy5wYXJhbWV0ZXJzAAh3YWl0ABJTdG9wV2F0Y2gAHHB5YnJpY2tzLnRvb2xzAApzdGRpbgAMc3Rkb3V0AAh1c3lzAAhwb2xsAA51c2VsZWN0AAJBAAJCACBDT1VOVEVSQ0xPQ0tXSVNFABJDTE9DS1dJU0UAEHJlZ2lzdGVyAApsaWdodAAEb24ACEJMVUUAA4F7B4IxCnJlc2V0AAh0aW1lAApkcml2ZQAEZGMAgi0MaGFuZGxlAIIjDmZvcndhcmQACkdSRUVOABBiYWNrd2FyZAAMT1JBTkdFAAhsZWZ0AAhDWUFOAApyaWdodAAIcGluZwCCSQZvayAAEkxFRlRfUE9SVAAUUklHSFRfUE9SVAAQTEVGVF9ESVIAElJJR0hUX0RJUgAWVFVSTl9GQUNUT1IAFldBVENIRE9HX01TAAZodWIAEGtleWJvYXJkAApjbG9jawAGYnVmAAJjAAJsAAJyAAZtYXgABm1pbgAIbGluZQCBV4E9CAMwLjaVNBhOAWAsLDgyMmwmJiYmJGUmKkomKUZkIGQghBUtJCAiKScrJEkwLyUngBACKgEbAxwCFgJZgBAEKgEbBRwEFgRZgBAGEAcQCCoDGwkcBhYGHAcWBxwIFghZgBAKEAsqAhsMHAoWChwLFgtZgBANEA4qAhsPHA0WDRwOFg5ZgBAQKgEbERwQFhBZEQYTEhYvEQYTExYwEQcTFBYxEQcTFRYyIwAWMyKLXBY0EQI0ABY1EQQRLxExNAIWKREEETARMjQCFisREDQAFjYRNhQWEQ02AVkRCzQAFjcyABYgMgEWIjICFiMRNRMXFBgRCBMZNgFZEBoWOEJvEQ0UG4E2ARY5ETkQHNlEWBEjETgUHTYANAFZEBoWOBE3FB42AFlCRxE4ETnlFjgRNhQQgDYBQwgRNERXETcUHzYAETTYREwRIjQAWRE3FB42AFkRCoo0AVlCon9RYwODMEIMIDo7gBw2EikUIRI8Iv8cEj0igGSwNAI0AjYBWRIrFCESPCL/HBI9IoBksTQCNAI2AVlRY4EwCAgigCAnEikUIjYAWRIrFCI2AFlRY45oQSwjPoAkJiMiJDQpJjcmOSY4JjcmNCYisBQkNgDBsUNCUWOxgFXCEj+xNAGB2ERJEkCxgVU0AUJBo8MSQLMSM/Q0AcSyECXZRFcSILOzNAJZEjUTFxQYEggTJjYBWUL8gLIQJ9lEWRIgs9Gz0TQCWRI1ExcUGBIIEyg2AVlC3YCyECnZRFgSILTRtDQCWRI1ExcUGBIIEyo2AVlCv4CyECvZRFcSILS00TQCWRI1ExcUGBIIEyo2AVlCYrIQItlEVBIiNABZEjUTFxQYEggTGTYBWUJIshAs2URCUWMSDhQtEC6y8hAc8jYBWVFj';
+const HUB_PROGRAM_B64='DwUAAF9fbWFpbl9fAE0GAB9FAyBodWJfYXV0b3BpbG90LnB5AA8QUHJpbWVIdWIAGnB5YnJpY2tzLmh1YnMACk1vdG9yACZweWJyaWNrcy5wdXBkZXZpY2VzAAhQb3J0ABJEaXJlY3Rpb24ACkNvbG9yACZweWJyaWNrcy5wYXJhbWV0ZXJzAAh3YWl0ABJTdG9wV2F0Y2gAHHB5YnJpY2tzLnRvb2xzAApzdGRpbgAMc3Rkb3V0AAh1c3lzAAhwb2xsAA51c2VsZWN0AAJBAAJCACBDT1VOVEVSQ0xPQ0tXSVNFABJDTE9DS1dJU0UAEHJlZ2lzdGVyAApsaWdodAAEb24ADk1BR0VOVEEACnJlYWR5AAOBeweCMQpyZXNldAAIdGltZQAKZHJpdmUABGRjAIItDGhhbmRsZQCCIw5mb3J3YXJkAApHUkVFTgAQYmFja3dhcmQADE9SQU5HRQAIbGVmdAAIQ1lBTgAKcmlnaHQACHBpbmcAgkkGb2sgABJMRUZUX1BPUlQAFFJJR0hUX1BPUlQAEExFRlRfRElSABJSSUdIVF9ESVIAFlRVUk5fRkFDVE9SABZXQVRDSERPR19NUwAGaHViAGGBd2sQa2V5Ym9hcmQACmNsb2NrAAZidWYAAmMAAmwAAnIABm1heAAGbWluAAhsaW5lAIFXgT0IAzAuNgUcQ0hZQkE6IG5hIHBvcnR1IEEgbmVuaSBtb3RvcgAFHENIWUJBOiBuYSBwb3J0dSBCIG5lbmkgbW90b3IAmSQsXAFgLCw4MjJsJiYmJiRlJiJTJyYiUydGJilGZCBkIIQVLSckICIpJyskSTAvJSeAEAIqARsDHAIWAlmAEAQqARsFHAQWBFmAEAYQBxAIKgMbCRwGFgYcBxYHHAgWCFmAEAoQCyoCGwwcChYKHAsWC1mAEA0QDioCGw8cDRYNHA4WDlmAEBAqARsRHBAWEFkRBhMSFjARBhMTFjERBxMUFjIRBxMVFjMjABY0IotcFjURAjQAFjZIDBEEETARMjQCFipKFFcRN99ETVkROCMBNAFZETllSgFdSAwRBBExETM0AhYsShRXETffRE1ZETgjAjQBWRE5ZUoBXREQNAAWOhE6FBYRDTYBWRELNAAWOzIAFiEyARYjMgIWJBE2ExcUGBEIExk2AVkROBAaNAFZEBsWPEJvEQ0UHIE2ARY9ET0QHdlEWBEkETwUHjYANAFZEBsWPBE7FB82AFlCRxE8ET3lFjwROhQQgDYBQwgRNURXETsUIDYAETXYREwRIzQAWRE7FB82AFkRCoo0AVlCon9RYwODMEIMIT4/gCQ2EioUIhJAIv8cEkEigGSwNAI0AjYBWRIsFCISQCL/HBJBIoBksTQCNAI2AVlRY4EwCAgjgCgnEioUIzYAWRIsFCM2AFlRY45oQSwkQoAsJiMiJDQpJjcmOSY4JjcmNCYisBQlNgDBsUNCUWOxgFXCEkOxNAGB2ERJEkSxgVU0AUJBo8MSRLMSNPQ0AcSyECbZRFcSIbOzNAJZEjYTFxQYEggTJzYBWUL8gLIQKNlEWRIhs9Gz0TQCWRI2ExcUGBIIEyk2AVlC3YCyECrZRFgSIbTRtDQCWRI2ExcUGBIIEys2AVlCv4CyECzZRFcSIbS00TQCWRI2ExcUGBIIEys2AVlCYrIQI9lEVBIjNABZEjYTFxQYEggTGTYBWUJIshAt2URCUWMSDhQuEC+y8hAd8jYBWVFj';
 let device=null, cmdChar=null, maxWrite=20, numSlots=0, heartbeat=null, queue=Promise.resolve(), outLine='';
+let selectedSlot=0, programRunning=false, gotStatus=false, hubReady=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setHubOut(t){document.getElementById('hubOut').textContent=t;document.getElementById('driveHubOut').textContent=t;}
 
 function setStatus(t){document.getElementById('serverStatus').textContent=t;document.getElementById('connectionText').textContent=t;}
 function gatt(bytes){const p=queue.then(()=>(cmdChar.writeValueWithResponse||cmdChar.writeValue).call(cmdChar,bytes));queue=p.catch(()=>{});return p;}
@@ -492,8 +496,8 @@ async function connectHub(){
   const caps=new DataView((await (await svc.getCharacteristic(PB_CAPS)).readValue()).buffer);
   maxWrite=caps.getUint16(0,true);
   if(caps.byteLength>=11)numSlots=caps.getUint8(10);
-  await cmdChar.startNotifications();
   cmdChar.addEventListener('characteristicvaluechanged',onEvent);
+  await cmdChar.startNotifications();
   setStatus('Nahrávám program do hubu…');
   const prog=Uint8Array.from(atob(HUB_PROGRAM_B64),c=>c.charCodeAt(0));
   try{await gatt(new Uint8Array([0]));}catch(e){}  // zastav běžící program
@@ -504,10 +508,18 @@ async function connectHub(){
    await gatt(new Uint8Array([4,...u32(o),...c]));
   }
   await gatt(new Uint8Array([3,...u32(prog.length)]));
-  await gatt(numSlots?new Uint8Array([1,0]):new Uint8Array([1]));
+  for(let i=0;i<10&&!gotStatus;i++)await sleep(100);
+  hubReady=false;
+  setStatus('Spouštím program v hubu…');
+  await gatt(numSlots?new Uint8Array([1,selectedSlot]):new Uint8Array([1]));
+  for(let i=0;i<40&&!hubReady;i++)await sleep(100);
+  if(!hubReady){
+   setStatus(programRunning?'Program běží, ale hub neodpověděl.':'⚠ Program v hubu se nespustil.');
+   return;
+  }
   connected=true;
   heartbeat=setInterval(()=>sendLine('ping').catch(()=>{}),500);
-  setStatus('✓ Připojeno: '+(device.name||'hub'));
+  setStatus('✓ Připojeno: '+(device.name||'hub')+' – hub svítí fialově');
  }catch(e){
   connected=false;
   setStatus('Nepodařilo se připojit: '+e.message);
@@ -515,11 +527,19 @@ async function connectHub(){
 }
 
 function onEvent(ev){
- const d=new Uint8Array(ev.target.value.buffer);
- if(d[0]===1){
+ const v=ev.target.value;
+ const d=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+ if(d[0]===0&&d.length>=5){
+  const flags=d[1]|(d[2]<<8)|(d[3]<<16)|(d[4]<<24);
+  const was=programRunning;
+  programRunning=!!(flags&64);
+  if(d.length>=7)selectedSlot=d[6];
+  gotStatus=true;
+  if(was&&!programRunning){connected=false;clearInterval(heartbeat);setStatus('⚠ Program v hubu skončil – klepni znovu na Připojit hub.');}
+ }else if(d[0]===1){
   outLine+=new TextDecoder().decode(d.slice(1));
   const lines=outLine.split('\n');outLine=lines.pop();
-  lines.forEach(l=>{if(!l.startsWith('ok '))document.getElementById('hubOut').textContent='Hub: '+l;});
+  lines.forEach(l=>{l=l.trim();if(l==='ready')hubReady=true;else if(l&&!l.startsWith('ok '))setHubOut('Hub: '+l);});
  }
 }
 

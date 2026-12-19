@@ -18,8 +18,16 @@ WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta sp
 # ---------------------------------------------------------------------------
 
 hub = PrimeHub()
-left = Motor(LEFT_PORT, LEFT_DIR)
-right = Motor(RIGHT_PORT, RIGHT_DIR)
+try:
+    left = Motor(LEFT_PORT, LEFT_DIR)
+except OSError:
+    print("CHYBA: na portu A neni motor")
+    raise SystemExit
+try:
+    right = Motor(RIGHT_PORT, RIGHT_DIR)
+except OSError:
+    print("CHYBA: na portu B neni motor")
+    raise SystemExit
 
 keyboard = poll()
 keyboard.register(stdin)
@@ -49,12 +57,13 @@ def handle(line):
     elif cmd == "right":
         drive(t, -t); hub.light.on(Color.CYAN)
     elif cmd == "stop":
-        stop(); hub.light.on(Color.BLUE)
+        stop(); hub.light.on(Color.MAGENTA)
     elif cmd == "ping":
         return
     stdout.write("ok " + cmd + "\n")
 
-hub.light.on(Color.BLUE)
+hub.light.on(Color.MAGENTA)
+print("ready")
 buf = ""
 while True:
     while keyboard.poll(0):
