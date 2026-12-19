@@ -1,11 +1,17 @@
-# LEGO AUTOPILOT – program pro SPIKE Prime Hub s firmwarem Pybricks.
-# Most na Macu ho nahraje a spustí sám. Povely chodí po Bluetooth jako řádky:
+# LEGO AUTOPILOT – program pro LEGO hub (SPIKE Prime, Essential, Inventor…) s firmwarem Pybricks.
+# Stránka v Bluefy ho nahraje a spustí sama. Povely chodí po Bluetooth jako řádky:
 #   "forward 35", "backward 35", "left 35", "right 35", "stop 0"
-from pybricks.hubs import PrimeHub
+try:
+    from pybricks.hubs import ThisHub as HubClass
+except ImportError:
+    try:
+        from pybricks.hubs import PrimeHub as HubClass
+    except ImportError:
+        from pybricks.hubs import EssentialHub as HubClass
 from pybricks.pupdevices import Motor
 from pybricks.parameters import Port, Direction, Color
 from pybricks.tools import wait, StopWatch
-from usys import stdin, stdout
+from usys import stdin
 from uselect import poll
 
 # ---- NASTAVENÍ AUTA -------------------------------------------------------
@@ -17,7 +23,7 @@ TURN_FACTOR = 0.6       # jak ostře zatáčí (0–1) při otáčení na míst�
 WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta spojení)
 # ---------------------------------------------------------------------------
 
-hub = PrimeHub()
+hub = HubClass()
 try:
     left = Motor(LEFT_PORT, LEFT_DIR)
 except OSError:
