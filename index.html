@@ -43,7 +43,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid #627
 <body>
 
 <header>
-<h2>🚗 LEGO AUTOPILOT 6.4</h2>
+<h2>🚗 LEGO AUTOPILOT 6.5</h2>
 <small>MAP EDITOR • GARAGE • DRIVE CONTROL • BLUETOOTH</small>
 </header>
 
@@ -85,13 +85,13 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid #627
 </div>
 <div class="controls">
 <div class="empty"></div>
-<button onclick="command('forward')">▲</button>
+<button onclick="sendCommand('forward')">▲</button>
 <div class="empty"></div>
-<button onclick="command('left')">◀</button>
-<button class="danger" onclick="command('stop')">STOP</button>
-<button onclick="command('right')">▶</button>
+<button onclick="sendCommand('left')">◀</button>
+<button class="danger" onclick="sendCommand('stop')">STOP</button>
+<button onclick="sendCommand('right')">▶</button>
 <div class="empty"></div>
-<button onclick="command('backward')">▼</button>
+<button onclick="sendCommand('backward')">▼</button>
 <div class="empty"></div>
 </div>
 <p class="stat">Rychlost</p>
@@ -557,7 +557,7 @@ function sendLine(t){
 
 // Zatáčí-li auto obráceně, nastav SWAP_LR=true.
 const SWAP_LR=false;
-async function command(action){
+async function sendCommand(action){
  if(!connected){document.getElementById('connectionText').textContent='Nejdřív připoj hub';return;}
  let a=action;
  if(SWAP_LR){if(action==='left')a='right'; else if(action==='right')a='left';}
