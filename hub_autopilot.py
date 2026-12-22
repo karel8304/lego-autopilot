@@ -23,7 +23,7 @@ RIGHT_DIR = Direction.COUNTERCLOCKWISE
 MAX_DEG_S = 1000       # °/s při 100 % (motor sám omezí na své maximum)
 TURN_FACTOR = 0.6       # jak ostře zatáčí (0–1) při otáčení na místě
 WATCHDOG_MS = 1500    # zastav, když 1,5 s nepřijde povel ani ping (ztráta spojení)
-# Rozměry posílá stránka povelem "cfg <kolo mm> <rozchod mm> <prohodit 0/1>".
+# Rozměry posílá stránka povelem "cfg <kolo mm> <rozchod mm> <prohodit L/P 0/1> <prohodit vpřed/vzad 0/1>".
 WHEEL_MM = 56
 AXLE_MM = 100
 # ---------------------------------------------------------------------------
@@ -45,11 +45,12 @@ keyboard = poll()
 keyboard.register(stdin)
 clock = StopWatch()
 moving = False          # právě probíhá krok trasy (go/turn)
+flip = 1                # -1 = prohodit vpřed a vzad (posílá stránka v cfg)
 
 def drive(l, r):
     # rychlost v % -> °/s; run() drží otáčky i pod zátěží
-    left.run(MAX_DEG_S * max(-100, min(100, l)) // 100)
-    right.run(MAX_DEG_S * max(-100, min(100, r)) // 100)
+    left.run(flip * MAX_DEG_S * max(-100, min(100, l)) // 100)
+    right.run(flip * MAX_DEG_S * max(-100, min(100, r)) // 100)
 
 def stop():
     global moving
@@ -61,12 +62,12 @@ def move(deg_l, deg_r, speed):
     # krok trasy: obě kola o přesný úhel, neblokuje (hotovo hlásí smyčka)
     global moving
     v = max(100, MAX_DEG_S * speed // 100)
-    left.run_angle(v, deg_l, Stop.BRAKE, False)
-    right.run_angle(v, deg_r, Stop.BRAKE, False)
+    left.run_angle(v, flip * deg_l, Stop.BRAKE, False)
+    right.run_angle(v, flip * deg_r, Stop.BRAKE, False)
     moving = True
 
 def handle(line):
-    global left, right, WHEEL_MM, AXLE_MM
+    global left, right, WHEEL_MM, AXLE_MM, flip
     parts = line.split()
     if not parts:
         return
@@ -80,6 +81,7 @@ def handle(line):
             left, right = mot_b, mot_a
         else:
             left, right = mot_a, mot_b
+        flip = -1 if len(parts) > 4 and parts[4] == "1" else 1
         print("ok cfg")
         return
     speed = int(parts[-1]) if len(parts) > 1 else 35
